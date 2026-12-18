@@ -1,0 +1,13 @@
+# Power BI temporary & local files
+*.pbix.bak
+~$*
+*.tmp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Large raw datasets (add dataset link in README instead)
+data/*.csv
+data/*.xlsx
