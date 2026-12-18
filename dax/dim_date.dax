@@ -1,0 +1,19 @@
+-- =========================================================================
+-- Dedicated Date Dimension Table (Dim_Date)
+-- Includes numeric YearMonthSort key for chronological X-axis sorting
+-- =========================================================================
+
+Dim_Date = 
+ADDCOLUMNS (
+    CALENDARAUTO(),
+    "Year", YEAR([Date]),
+    "Quarter", "Q" & FORMAT([Date], "Q"),
+    "QuarterNo", QUARTER([Date]),
+    "MonthNo", MONTH([Date]),
+    "MonthName", FORMAT([Date], "MMM"),
+    "MonthYear", FORMAT([Date], "MMM YYYY"),
+    "YearMonthSort", YEAR([Date]) * 100 + MONTH([Date]),
+    "DayOfWeek", FORMAT([Date], "DDD"),
+    "DayOfWeekNo", WEEKDAY([Date], 2), -- 1 = Monday, 7 = Sunday
+    "IsWeekend", IF(WEEKDAY([Date], 2) >= 6, TRUE(), FALSE())
+)

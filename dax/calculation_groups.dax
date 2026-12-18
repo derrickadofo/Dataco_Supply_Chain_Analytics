@@ -1,0 +1,36 @@
+-- =========================================================================
+-- Calculation Group: Time Intelligence
+-- Column Name: Time Calculation
+-- Eliminates redundant _PY, _YoY_Variance, and _YoY_Growth_% measures
+-- =========================================================================
+
+-- Item 1: Current
+SELECTEDMEASURE()
+
+-- Item 2: Prior Year (PY)
+CALCULATE(
+    SELECTEDMEASURE(),
+    SAMEPERIODLASTYEAR('Dim_Date'[Date])
+)
+
+-- Item 3: YoY Variance ($)
+VAR _Current = SELECTEDMEASURE()
+VAR _PY = 
+    CALCULATE(
+        SELECTEDMEASURE(),
+        SAMEPERIODLASTYEAR('Dim_Date'[Date])
+    )
+RETURN
+    IF(ISBLANK(_Current) || ISBLANK(_PY), BLANK(), _Current - _PY)
+
+-- Item 4: YoY Growth %
+-- Format String Expression: "+0.0%;-0.0%;0.0%"
+VAR _Current = SELECTEDMEASURE()
+VAR _PY = 
+    CALCULATE(
+        SELECTEDMEASURE(),
+        SAMEPERIODLASTYEAR('Dim_Date'[Date])
+    )
+VAR _Variance = _Current - _PY
+RETURN
+    DIVIDE(_Variance, ABS(_PY), BLANK())

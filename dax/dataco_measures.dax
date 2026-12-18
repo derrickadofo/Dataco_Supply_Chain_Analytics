@@ -1,0 +1,86 @@
+-- =========================================================================
+-- DataCo Supply Chain - Core & Drillthrough Audit DAX Measures
+-- Optimized for Star Schema & VertiPaq Performance
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- 01_Base Metrics
+-- -------------------------------------------------------------------------
+Total Sales = SUM(fact_order_line[sales])
+Total Discount = SUM(fact_order_line[item_discount])
+Total Profit = SUM(fact_order_line[benefit_per_order])
+Total Orders = DISTINCTCOUNT(fact_order_line[order_id])
+
+Profit Margin % = 
+DIVIDE([Total Profit], [Total Sales], 0)
+
+Average Order Value (AOV) = 
+DIVIDE([Total Sales], [Total Orders], 0)
+
+Effective Discount Rate % = 
+DIVIDE([Total Discount], [Total Sales] + [Total Discount], 0)
+
+-- -------------------------------------------------------------------------
+-- 02_Operations & Supply Chain
+-- -------------------------------------------------------------------------
+Fulfilled Orders = 
+CALCULATE(
+    [Total Orders],
+    KEEPFILTERS(dim_shipping[delivery_status] <> "Shipping canceled")
+)
+
+Actual Late Orders = 
+CALCULATE(
+    [Total Orders],
+    KEEPFILTERS(dim_shipping[delivery_status] = "Late delivery")
+)
+
+Late Delivery Rate % = 
+DIVIDE([Actual Late Orders], [Fulfilled Orders], 0)
+
+Avg Actual Shipping Days = AVERAGE(fact_order_line[days_for_shipping_real])
+Avg Scheduled Shipping Days = AVERAGE(fact_order_line[days_for_shipment_scheduled])
+
+Avg Shipping Delay Days = 
+[Avg Actual Shipping Days] - [Avg Scheduled Shipping Days]
+
+-- -------------------------------------------------------------------------
+-- 03_Drillthrough_Audit (No multi-table TRUE/FALSE syntax errors)
+-- -------------------------------------------------------------------------
+P1_Bestellungen_Count = 
+CALCULATE(
+    [Total Orders],
+    fact_order_line[benefit_per_order] < 0,
+    dim_shipping[delivery_status] = "Late delivery"
+)
+
+Verlust_Bestellungen_Count = 
+CALCULATE(
+    [Total Orders],
+    fact_order_line[benefit_per_order] < 0
+)
+
+Total_Profit_Loss = 
+CALCULATE(
+    [Total Profit],
+    fact_order_line[benefit_per_order] < 0
+)
+
+Kritische_Auftragsquote_% = 
+DIVIDE([P1_Bestellungen_Count], [Total Orders], 0)
+
+Prioritäts_Status = 
+VAR _Profit = [Total Profit]
+VAR _IstVerspaetet = 
+    CALCULATE(
+        COUNTROWS(fact_order_line),
+        dim_shipping[delivery_status] = "Late delivery"
+    ) > 0
+RETURN
+    SWITCH(
+        TRUE(),
+        _Profit < 0 && _IstVerspaetet, "🔴 P1: Verlust & Verspätet",
+        _Profit < 0, "🟠 P2: Hoher Verlust",
+        _IstVerspaetet, "🟡 P3: Verspätet",
+        "🟢 Normal"
+    )
